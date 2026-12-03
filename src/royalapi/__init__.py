@@ -3,7 +3,7 @@ from typing import Final, Any
 from types import MappingProxyType
 from royalapi.errors import ClashRoyalAPIError
 
-class RoyalApi:
+class RoyalAPI:
 
     BASE_URL: Final[str] = "https://api.clashroyale.com/v1"
 

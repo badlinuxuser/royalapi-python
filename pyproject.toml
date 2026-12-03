@@ -1,6 +1,6 @@
 [project]
 name = "royalapi"
-version = "0.1.0"
+version = "0.1.2"
 description = ""
 authors = [
     {name = "ifuckingjoke",email = "258427923+ifuckingjoke@users.noreply.github.com"}
@@ -21,6 +21,7 @@ dev = [
 
 [tool.poetry]
 packages = [{include = "royalapi", from = "src"}]
+repository = "https://github.com/badlinuxuser/royalapi-python"
 
 [tool.poetry.group.dev.dependencies]
 pytest = ">=8.0,<10.0"
