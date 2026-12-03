@@ -1,244 +1,261 @@
-# royalapi
+# royalapi-python
 
-Асинхронный Python-клиент для [Clash Royale API](https://developer.clashroyale.com) (`https://api.clashroyale.com/v1`).
+[![Python](https://img.shields.io/badge/Python-3.14+-3776AB?logo=python&logoColor=white)](https://www.python.org)
+[![License](https://img.shields.io/badge/license-TBD-lightgrey)](#license)
+[![API](https://img.shields.io/badge/API-Clash%20Royale%20Official-EA0014)](https://developer.clashroyale.com)
 
-## Требования
+**royalapi-python** is an asynchronous Python client for the official Clash Royale API.
+It provides a typed, lightweight interface for retrieving player, clan, tournament,
+ranking, event, season, leaderboard, and Path of Legends data.
 
-- Python >= 3.14
-- aiohttp >= 3.14.5, < 4.0.0
+> [!IMPORTANT]
+> A valid Clash Royale API developer token is required. Create one from the
+> [official developer portal](https://developer.clashroyale.com).
 
-## Установка
+## Features
+
+- Async-first API built on `aiohttp`
+- Coverage for cards, clans, players, tournaments, rankings, seasons, events, and leaderboards
+- Automatic encoding of player and clan tags
+- Pagination support through `limit`, `after`, and `before`
+- Immutable HTTP headers exposed through `MappingProxyType`
+- Structured API errors with status code, message, and request URL
+- Minimal dependency surface
+- Mock-friendly implementation for testing
+
+## Requirements
+
+- Python **3.14 or newer**
+- A Clash Royale API developer token
+- Internet access to `api.clashroyale.com`
+
+## Installation
+
+### Using pip
 
 ```bash
-# из корня проекта
-pip install -e .
-# или с зависимостями для разработки
-pip install -e ".[dev]"
+git clone https://github.com/badlinuxuser/royalapi-python.git
+cd royalapi-python
+python -m pip install -e .
 ```
 
-## Быстрый старт
+### Using Poetry
+
+```bash
+poetry install
+```
+
+For development dependencies:
+
+```bash
+poetry install --with dev
+```
+
+## Quick Start
 
 ```python
 import asyncio
+
+from royalapi import RoyalApi
+
+
+async def main() -> None:
+    api = RoyalApi(token="YOUR_API_TOKEN")
+
+    cards = await api.cards(limit=10)
+    print(cards)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+## Authentication
+
+Pass a valid developer token when constructing the client:
+
+```python
+api = RoyalApi(token="YOUR_API_TOKEN")
+```
+
+The token can also be loaded from the environment:
+
+```bash
+export CLASH_ROYAL_TOKEN="YOUR_API_TOKEN"
+```
+
+```python
+import os
+
+from royalapi import RoyalApi
+
+api = RoyalApi(token=os.environ["CLASH_ROYAL_TOKEN"])
+```
+
+Never commit API tokens or share them in public issues, logs, or screenshots.
+
+## API Examples
+
+### Players
+
+```python
+player = await api.players("2PP")
+chests = await api.players_upcomingchests("2PP")
+battlelog = await api.players_battlelog("2PP")
+```
+
+Player and clan tags should be supplied without the leading `#` character.
+
+### Clans
+
+```python
+clans = await api.clans_list(name="Royal", limit=10)
+clan = await api.clans("2CCCP")
+members = await api.clans_members("2CCCP", limit=25)
+warlog = await api.clans_warlog("2CCCP", limit=10)
+river_race = await api.clans_currentriverrace("2CCCP")
+```
+
+### Cards and Tournaments
+
+```python
+cards = await api.cards(limit=50)
+tournaments = await api.tournaments_list(name="Grand", limit=10)
+tournament = await api.tournaments("ABC123")
+```
+
+### Rankings and Seasons
+
+```python
+clan_rankings = await api.rankings_clans("32000006", limit=50)
+player_rankings = await api.rankings_players("32000006", limit=50)
+seasons = await api.seasons_list()
+locations = await api.locations_list(limit=50)
+```
+
+### Events and Leaderboards
+
+```python
+events = await api.events()
+event_details = await api.events_details()
+leaderboards = await api.leaderboards_list()
+```
+
+## Pagination
+
+Methods that support pagination accept the following optional parameters:
+
+- `limit` — maximum number of results
+- `after` — cursor for the next page
+- `before` — cursor for the previous page
+
+```python
+page = await api.cards(limit=20, after="CURSOR")
+```
+
+## Error Handling
+
+HTTP errors are converted into `ClashRoyalAPIError`:
+
+```python
+import asyncio
+
 from royalapi import RoyalApi
 from royalapi.errors import ClashRoyalAPIError
 
-TOKEN = "ваш-api-токен"
 
-async def main():
-    api = RoyalApi(token=TOKEN)
+async def main() -> None:
+    api = RoyalApi(token="YOUR_API_TOKEN")
 
     try:
-        player = await api.players("PLAYER_TAG")
-        print(player["name"])
-    except ClashRoyalAPIError as e:
-        print(f"Ошибка API: {e.status} — {e.message}")
+        await api.players("INVALID")
+    except ClashRoyalAPIError as exc:
+        print(f"Status: {exc.status}")
+        print(f"Message: {exc.message}")
+        print(f"URL: {exc.url}")
+
 
 asyncio.run(main())
 ```
 
-## Инициализация
+The exception exposes:
 
-```python
-api = RoyalApi(token="abc123")
+| Attribute | Description |
+|---|---|
+| `status` | HTTP response status code |
+| `message` | Response body returned by the API |
+| `url` | Full request URL that failed |
 
-api.token           # str — текущий токен
-api.headers         # MappingProxyType — только для чтения, Authorization: Bearer <токен>
-api.BASE_URL        # "https://api.clashroyale.com/v1"
-```
+## Token and Header Safety
 
-Токен обязателен: пустая строка, `None` или не строка вызывают `ValueError`.  
-Сеттер `api.token = "..."` обновляет заголовки автоматически.
+The client validates tokens during initialization and prevents invalid values:
 
-## Методы клиента
+- `""` raises `ValueError`
+- `None` raises `ValueError`
+- Non-string values raise `ValueError`
 
-Все методы асинхронные и возвращают `dict` с телом JSON-ответа API.
+HTTP headers are read-only and exposed as a `MappingProxyType`. Updating the
+`token` property automatically updates the Authorization header.
 
-### Карты
+## Testing
 
-```python
-await api.cards(*, limit=None, after=None, before=None)
-# GET /cards
-```
-
-### Кланы
-
-```python
-await api.clans_list(*, name=None, location_id=None, min_members=None,
-                     max_members=None, limit=None, after=None, before=None)
-# GET /clans
-
-await api.clans_warlog(clan_tag, *, limit=None, after=None, before=None)
-# GET /clans/%23{clan_tag}/warlog
-
-await api.clans_riverracelog(clan_tag, *, limit=None, after=None, before=None)
-# GET /clans/%23{clan_tag}/riverracelog
-
-await api.clans_currentwar(clan_tag)
-# GET /clans/%23{clan_tag}/currentwar
-
-await api.clans(clan_tag)
-# GET /clans/{clan_tag}
-
-await api.clans_members(clan_tag, *, limit=None, after=None, before=None)
-# GET /clans/%23{clan_tag}/members
-
-await api.clans_currentriverrace(clan_tag)
-# GET /clans/%23{clan_tag}/currentriverrace
-```
-
-### Игроки
-
-```python
-await api.players(player_tag)
-# GET /players/%23{player_tag}
-
-await api.players_upcomingchests(player_tag)
-# GET /players/%23{player_tag}/upcomingchests
-
-await api.players_battlelog(player_tag)
-# GET /players/%23{player_tag}/battlelog
-```
-
-### Турниры
-
-```python
-await api.tournaments_list(*, name=None, limit=None, after=None, before=None)
-# GET /tournaments
-
-await api.tournaments(tournament_tag)
-# GET /tournaments/%23{tournament_tag}
-```
-
-### Рейтинги
-
-```python
-await api.rankings_clans(location_id, *, limit=None, after=None, before=None)
-# GET /locations/{location_id}/rankings/clans
-
-await api.rankings_players(location_id, *, limit=None, after=None, before=None)
-# GET /locations/{location_id}/rankings/players
-
-await api.rankings_clanwars(location_id, *, limit=None, after=None, before=None)
-# GET /locations/{location_id}/rankings/clanwars
-
-await api.rankings_tournaments(tournament_tag, *, limit=None, after=None, before=None)
-# GET /locations/global/rankings/tournaments/{tournament_tag}
-```
-
-### Путь легенд
-
-```python
-await api.global_pathoflegends(season_id, *, limit=None, after=None, before=None)
-# GET /locations/global/pathoflegend/{season_id}/rankings/players
-
-await api.pathoflegends_players(location_id, *, limit=None, after=None, before=None)
-# GET /locations/{location_id}/pathoflegend/players
-```
-
-### Сезоны и локации
-
-```python
-await api.seasons(season_id)
-# GET /locations/global/seasons/{season_id}
-
-await api.global_players(season_id, *, limit=None, after=None, before=None)
-# GET /locations/global/seasons/{season_id}/rankings/players
-
-await api.seasons_list()
-# GET /locations/global/seasons
-
-await api.locations_list(*, limit=None, after=None, before=None)
-# GET /locations
-
-await api.seasons_v2()
-# GET /locations/global/seasonsV2
-
-await api.locations(location_id)
-# GET /locations/{location_id}
-```
-
-### События
-
-```python
-await api.events()
-# GET /events
-
-await api.events_details()
-# GET /events/details
-```
-
-### Лидерборды
-
-```python
-await api.leaderboards(leaderboard_id, *, limit=None, after=None, before=None)
-# GET /leaderboard/{leaderboard_id}
-
-await api.leaderboards_list()
-# GET /leaderboards
-
-await api.leaderboard_leagues(leaderboard_id, league_id, *, limit=None, after=None, before=None)
-# GET /leaderboard/{leaderboard_id}/leagues/{league_id}
-```
-
-### Глобальные турниры
-
-```python
-await api.globaltournaments()
-# GET /globaltournaments
-```
-
-## Обработка ошибок
-
-При HTTP-ошибке (статус >= 400) выбрасывается `ClashRoyalAPIError`:
-
-```python
-from royalapi.errors import ClashRoyalAPIError
-
-try:
-    await api.players("INVALID")
-except ClashRoyalAPIError as e:
-    print(e.status)  # HTTP-код ответа
-    print(e.message)  # тело ответа (строка)
-    print(e.url)      # запрошенный URL
-```
-
-## Тесты
+Run the complete test suite:
 
 ```bash
-# все тесты
-.venv/bin/python -m pytest
-
-# только тесты клиента
-.venv/bin/python -m pytest tests/test_client.py
-
-# с подробным выводом
-.venv/bin/python -m pytest tests/ -v
+python -m pytest
 ```
 
-Тесты покрывают:
-- инициализацию и валидацию токена;
-- базовый запрос `_request` (успех, параметры, ошибки 401/404/500);
-- все 28 публичных методов клиента (успешный ответ и правильный URL);
-- проброс `ClashRoyalAPIError` из каждого метода при ошибке API.
+Run a specific test file:
 
-Все методы используют именованные аргументы после первого обязательного параметра (`*`), поэтому теги и ID передаются позиционно, а опциональные фильтры — по именам.
-
-## Структура проекта
-
+```bash
+python -m pytest tests/test_client.py -v
 ```
-royalapi/
-├── pyproject.toml        # зависимости и настройки pytest
+
+The tests use mocked `aiohttp` responses and cover client initialization,
+endpoint behavior, pagination parameters, HTTP failures, and error propagation.
+
+## Project Structure
+
+```text
+royalapi-python/
+├── pyproject.toml
+├── poetry.lock
 ├── README.md
 ├── src/
 │   └── royalapi/
-│       ├── __init__.py   # RoyalApi — асинхронный клиент
-│       └── errors.py     # ClashRoyalAPIError
+│       ├── __init__.py       # Public RoyalApi client
+│       └── errors.py         # API exception types
 └── tests/
-    ├── test_client.py    # тесты клиента и всех эндпоинтов
-    └── test_init.py      # тесты инициализации
+    ├── test_init.py
+    └── test_client.py
 ```
 
-## Лицензия
+## Compatibility
 
-Личный проект. Токен API Clash Royale получайте на [developer.clashroyale.com](https://developer.clashroyale.com).
+- Python: `>= 3.14`
+- `aiohttp`: `>= 3.14.5, < 4.0.0`
+- `requests`: `>= 2.34.2, < 3.0.0`
+- Test stack: `pytest`, `pytest-asyncio`, `aioresponses`
+
+## Contributing
+
+Contributions are welcome. Before submitting a change:
+
+1. Create a focused branch.
+2. Keep public methods consistent with the official API resource names.
+3. Add or update pytest coverage for new behavior.
+4. Run the complete test suite.
+5. Open a pull request with a clear description and reproducible example.
+
+Please do not include real API credentials in commits or tests.
+
+## License
+
+No license is currently declared in this repository. Until a license is added,
+default repository copyright rules apply and reuse rights are not explicitly granted.
+
+## Disclaimer
+
+This project is an independent community implementation and is not affiliated
+with, endorsed by, or sponsored by Supercell. Clash Royale and all related names
+and assets belong to their respective owners.
