@@ -1,7 +1,7 @@
 # royalapi-python
 
 [![Python](https://img.shields.io/badge/Python-3.14+-3776AB?logo=python&logoColor=white)](https://www.python.org)
-[![License](https://img.shields.io/badge/license-TBD-lightgrey)](#license)
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![API](https://img.shields.io/badge/API-Clash%20Royale%20Official-EA0014)](https://developer.clashroyale.com)
 
 **royalapi-python** is an asynchronous Python client for the official Clash Royale API.
@@ -31,7 +31,15 @@ ranking, event, season, leaderboard, and Path of Legends data.
 
 ## Installation
 
-### Using pip
+### From PyPI
+
+Requires Python **3.14 or newer**.
+
+```bash
+python -m pip install royalapi
+```
+
+### From source
 
 ```bash
 git clone https://github.com/badlinuxuser/royalapi-python.git
@@ -251,8 +259,10 @@ Please do not include real API credentials in commits or tests.
 
 ## License
 
-No license is currently declared in this repository. Until a license is added,
-default repository copyright rules apply and reuse rights are not explicitly granted.
+This project’s original code is licensed under the [MIT License](LICENSE).
+This license does not apply to Supercell’s games, names, trademarks, artwork,
+or API data. Use of the official API remains subject to Supercell’s terms and
+policies.
 
 ## Disclaimer
 

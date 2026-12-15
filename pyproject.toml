@@ -5,6 +5,7 @@ description = ""
 authors = [
     {name = "ifuckingjoke",email = "258427923+ifuckingjoke@users.noreply.github.com"}
 ]
+license = "MIT"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
